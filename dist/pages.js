@@ -5,28 +5,24 @@ function model() {
 function home() {
   main.innerHTML = `<section class="journey" aria-label="Meet InteractUp">
     <div class="sky">
-      <div class="backdrop"></div>
-      <svg class="plane" aria-hidden="true" viewBox="0 0 226 132" fill="none"><path d="M2 126C58 126 101 58 66 58C39 58 55 120 156 51" stroke="#143471" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="6 8"/>
-        <g class="fly"><path d="m127 32 91-25-43 73-15-30z" fill="white"/><path d="m160 50 58-43-50 49-8 19z" fill="#a6c5fb"/><path d="m160 75 15-12-7-7z" fill="#4269c9"/><path d="m168 56 50-49-43 73z" fill="#e8f3ff"/></g>
-      </svg>
-      <div class="actor left"><div class="portrait"></div></div>
-      <div class="actor right"><div class="portrait"></div></div>
-      <svg class="rays" aria-hidden="true" viewBox="0 0 108 80"><path d="M28 61Q15 48 8 19Q5 8 14 6Q23 4 24 18L32 59Q31 65 28 61M47 52Q50 23 62 9Q72 0 76 10Q79 16 68 27L51 54Q46 58 47 52M58 68Q77 48 95 46Q109 45 105 55Q104 60 91 62L60 73Q54 74 58 68" fill="#fff"/></svg>
+      <div class="theatre"></div>
+      <div class="sonic">${model()}<div class="dragname">${icon('compass', 17)} Drag to rotate</div></div>
       <div class="hero-copy">
-        <h1>Find your<br><span>voice.<svg class="swish" viewBox="0 0 395 46" aria-hidden="true" preserveAspectRatio="none"><path d="M5 31C100 -4 303 -7 388 11Q399 15 391 20Q373 19 356 18C222 13 123 21 12 42Q-3 44 5 31" fill="#ff6c20"/><path d="M53 40Q202 10 342 20Q353 22 344 25Q188 22 59 45Z" fill="#ff6c20"/></svg></span></h1>
-        <p>Join a free community to practice public speaking, take on real projects, and meet your people.</p>
-        <div class="actions"><a class="btn" href="#match">${icon('compass', 21)}Find your circle</a><a class="btn frost" href="#booth">${icon('mic', 21)}Try the booth</a></div>
+        <span class="kicker">Public speaking &amp; leadership</span>
+        <h1>Your voice.<br><em>Amplified.</em></h1>
+        <p>Practice public speaking, lead real projects and find your circle in a free community of 6,000+ members.</p>
+        <div class="actions"><a class="btn" href="#match">${icon('compass', 20)}Find your circle</a><a class="btn frost" href="#booth">${icon('mic', 19)}Speaker Booth</a></div>
       </div>
-      <button class="scroll-hint" id="meet">${icon('mouse', 19)} Scroll to explore</button>
-      <div class="conversation" inert><div class="lines" aria-live="polite" aria-atomic="true"></div><div class="replies"></div><button class="browseStory">Explore all interests</button></div>
+      <button id="meet" class="scroll-hint">${icon('mouse', 19)} Scroll to explore</button>
+      <div class="conversation" inert><span class="kicker">Before you go on stage</span><div class="lines" aria-live="polite"></div><div class="replies"></div><button class="browseStory textlink">Explore all interests</button></div>
     </div>
   </section>
-  <div class="numbers"><div class="wrap"><div><strong>6,000+</strong> community members</div><i></i><div><strong>45+</strong> campuses reached</div><i></i><div><strong>Free</strong> to join</div></div></div>
-  <section class="wrap block reveal" id="directions"><div class="section-title"><div><span class="kicker">Explore InteractUp</span><h2>What brings you here?</h2></div><a class="btn light" href="#explore">All programs</a></div>
+  <div class="numbers"><div class="wrap"><div><strong>6,000+</strong> community members</div><div><strong>45+</strong> campuses reached</div><div><strong>120+</strong> speaking & debate showcases</div></div></div>
+  <section class="wrap block reveal" id="directions"><div class="section-title"><div><span class="kicker">Explore InteractUp</span><h2>Choose your <em>focus.</em></h2></div><a class="btn light" href="#explore">All programs</a></div>
   <div class="tracks">${tracks.map(([title, sub], i) => `<a href="#explore/${i}">${art(i)}<h3>${title}</h3><p>${sub}</p></a>`).join('')}</div></section>
-  <section class="studio"><div class="wrap split"><div class="reveal"><span class="kicker">Speaker Booth</span><h2>30 seconds.<br>Your mic.</h2><p>Get a surprise topic and give it a go. Record a private take or practice with just a timer.</p><a class="btn white" href="#booth">${icon('mic')}Take the challenge</a></div>${model()}</div></section>
-  <section class="wrap block split campus reveal"><img loading="lazy" src="assets/campus.webp" alt="Illustration of students sharing ideas on campus steps"><div><span class="kicker">Campus & industry</span><h2>Bring your people together.</h2><p>Launch a college chapter, plan a field project or bring a real business challenge to students.</p><a href="#partners" class="btn dark">Partner with us</a></div></section>
-  <section class="wrap endcap reveal"><h2>See what’s happening.</h2><p>From impromptu debates to the next founder check-in.</p><a class="btn" href="#events">Explore events</a></section>`
+  <section class="studio reveal"><div class="wrap"><span class="kicker">Speaker Booth</span><h2>30 seconds.<br><em>Your mic.</em></h2><p>Choose a debate, a pitch or a surprise topic. Record a private take or practice with just a timer.</p><a class="btn" href="#booth">${icon('mic')}Open the booth</a></div></section>
+  <section class="wrap block split campus reveal">${art(3)}<div><span class="kicker">The community</span><h2>Meet your <em>people.</em></h2><p>Start with a small peer group, take the stage on a weekend or join a founder check-in. Find out how each group works before you join.</p><a href="#community" class="btn">Explore communities</a></div></section>
+  <section class="wrap endcap reveal"><h2>Work with InteractUp.</h2><p>Start a college chapter or bring an industry brief to student teams.</p><a class="btn light" href="#partners">Partner with us</a></section>`
   const section = $('.journey'),
     sky = $('.sky'),
     story = $('.conversation'),
@@ -34,21 +30,21 @@ function home() {
     cue = $('#meet')
   const choices = [
     [
-      'I freeze on stage',
+      'Stage nerves',
       'What if I go blank halfway through?',
       'Start with one sentence. We’ve got a 30-second booth where you can try again in private.',
       'Try a practice round',
       'booth',
     ],
     [
-      'I want to meet people',
+      'Meeting people',
       'Can I join without knowing anyone?',
       'That’s the idea. Connect Circle puts you in a small group where everyone gets a turn.',
       'Meet Connect Circle',
       'program/connect',
     ],
     [
-      'I have an idea',
+      'My pitch',
       'Who can help me test an idea?',
       'Bring a rough prototype to the Start-Up Group. Ask the other builders what they’d change first.',
       'Meet the builders',
@@ -57,7 +53,9 @@ function home() {
   ]
   function say(i) {
     const first = i === undefined
-    const [, a, b, label, href] = first ? ['', 'First time here?', 'Yep! Where do I start?'] : choices[i]
+    const [, a, b, label, href] = first
+      ? ['', 'I’m about to join my first session.', 'What do you want to work on first?']
+      : choices[i]
     $('.lines').innerHTML =
       `<div class="bubble"><span class="by">Ari</span>${a}</div><div class="bubble other"><span class="by">Dev</span>${b}</div>`
     $('.replies').innerHTML = first
@@ -357,7 +355,7 @@ function partners() {
       .join('')}</nav>
     <div class="split feature"><div><h1>${info[0]}</h1><p>${info[1]}</p>
       ${kind === 'immersion' ? '<button id="estimate" class="btn">Estimate a cohort</button>' : link(contact(college ? 'Hi InteractUp! I would like to discuss starting a college chapter.' : 'Hi InteractUp! I would like to discuss a live project or event collaboration.'), icon('talk') + info[2])}
-    </div><img src="assets/campus.webp" alt="Illustration of students collaborating on campus"></div>
+    </div>${art(3)}</div>
     ${
       college
         ? `<div class="split columns"><h2>Inside a chapter</h2><div>${faq([
@@ -457,7 +455,7 @@ function immersion() {
 function about() {
   main.innerHTML = `<section class="wrap pageblock">
     <div class="split feature"><div>${heading('About InteractUp', 'A place to speak up.', 'Students, professionals and founders meet to practice public speaking, lead projects and share what they know. InteractUp reports 6,000+ members and a reach of 45+ campuses.')}
-    ${link(official + 'impact', 'See official impact highlights')}</div><img src="assets/campus.webp" alt="Illustration of a campus discussion"></div>
+    ${link(official + 'impact', 'See official impact highlights')}</div>${art(3)}</div>
     <div class="band"><div><h3>National Core Committee</h3><p>Student and alumni leaders coordinate sessions and campus activities. Browse current tenures and the recognition available for service.</p></div><div class="actions"><a href="#committee" class="btn white">Leadership & benefits</a></div></div>
     <div class="split columns"><h2>Good to know</h2><div>${faq([
       [
@@ -586,4 +584,20 @@ function arena() {
       notify('Use your device’s copy command.')
     }
   }
+}
+
+function community() {
+  const groups = circleData()
+
+  const g = groups.find((a) => a[0] === part) || groups[0],
+    p = programs.find((o) => o.id === g[0])
+  main.innerHTML = `<section class="wrap pageblock">
+ <div class="section-title"><div><span class="kicker">Community directory</span><h1>Find your <em>people.</em></h1></div><a href="#match" class="btn light">Help me choose</a></div>
+ <div class="community-grid">
+ <nav aria-label="Communities">${groups.map((item) => `<a href="#community/${item[0]}" ${item === g ? 'aria-current="page"' : ''}>${item[1]}${icon('plus', 18)}</a>`).join('')}</nav>
+ <div class="circle-view"><div class="circle-head">${art(p.track)}<div><span class="kicker">${g[2]}</span><h2>${g[1]}</h2><small>${g[3]} · ${p.cost}</small></div></div>
+ <p>${g[4]}</p>
+ <div class="ice"><small>Try this conversation starter</small><h3>${g[5]}</h3><a class="textlink" href="#booth/${p.id}">Practice this prompt</a></div>
+ <div class="actions">${link(p.url, p.action)}<button class="btn light" data-save="${p.id}"></button><a class="textlink" href="#program/${p.id}">Full details</a></div></div></div>
+ <div class="band"><div><h3>Want to organise a session?</h3><p>Get to know the National Core Committee and the work volunteers do across campuses.</p></div><a class="btn light" href="#committee">Meet the organisers</a></div></section>`
 }

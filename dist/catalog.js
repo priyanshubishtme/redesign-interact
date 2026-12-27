@@ -225,3 +225,80 @@ const prompts = [
   'If you could teach a class tomorrow, what would it be?',
   'What is one piece of advice you would give your younger self?',
 ]
+
+function circleData() {
+  return [
+    [
+      'connect',
+      'Connect Circle',
+      '10–12 peers',
+      'Online & city meetups',
+      'Share a win or a difficult moment from university life. A small group makes it easier to listen and to remember the people you meet. Continue the conversation at a local meetup.',
+      'What made you feel at home this week?',
+    ],
+    [
+      'fluency',
+      'Fluency sessions',
+      '4 speakers',
+      'Weekly coaching',
+      'Shweta Shukla’s small batches use impromptu games, debates and body-language feedback. Monday, Wednesday and Friday are listed training days. Confirm open slots with the organiser.',
+      'Should every degree include a speaking class?',
+    ],
+    [
+      'nutrients',
+      'Mind Nutrients',
+      '6–7 learners',
+      'Weekly · By invitation',
+      'Each member researches one topic and teaches it in ten minutes. Discuss valuation, AI workflows or policy decisions with peers from other disciplines.',
+      'What useful idea from your field do people overlook?',
+    ],
+    [
+      'weekends',
+      'Weekend showcases',
+      'Open community',
+      'Saturday & Sunday',
+      'Try an impromptu round, debate or guest workshop. Regular participants can ask the team about CV reviews, mentorship and local meetups.',
+      'Make the case for a four-day workweek. Now switch sides.',
+    ],
+    [
+      'professionals',
+      'Professionals',
+      'Working professionals',
+      'Local & corporate networks',
+      'Meet people outside your industry at a city meetup, or apply separately for the corporate network to discuss referrals and career changes.',
+      'What surprised you most about your first month on the job?',
+    ],
+    [
+      'startup',
+      'Start-Up Group',
+      'Founders & builders',
+      'Weekly check-ins',
+      'Share your latest prototype, name the decision blocking you and find a peer to test your next step. Ask about co-founder matching and fundraising worksheets.',
+      'What did your last conversation with a potential user change?',
+    ],
+    [
+      'theatre',
+      'Weirdo Theatre',
+      'Beginners welcome',
+      'Virtual script practice',
+      'Read a scene with other performers. Writers and actors use movement and voice projection to explore how the same line can land differently.',
+      'Tell a familiar story from the perspective of its quietest character.',
+    ],
+    [
+      'international',
+      'International',
+      'Global delegates',
+      'Monthly online meets',
+      'Compare experiences across countries at a youth conference. Bring a question about work or education and an example from your own region.',
+      'What is something your city does that other cities could try?',
+    ],
+    [
+      'social',
+      'InteractUp Social',
+      'Local volunteers',
+      'Monthly projects',
+      'Get involved with schools and local welfare groups. Ask which education and community projects need volunteers in your city, and what preparation the local lead recommends.',
+      'What would you like someone to have taught you at school?',
+    ],
+  ]
+}

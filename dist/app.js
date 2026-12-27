@@ -38,7 +38,7 @@ function art(i) {
   return `<span class="tile pic${i}" aria-hidden="true"></span>`
 }
 const nav = [
-  ['home', 'Home'],
+  ['community', 'Community'],
   ['explore', 'Explore'],
   ['events', 'Events'],
   ['booth', 'Speaker Booth'],
@@ -90,14 +90,14 @@ function chromeUI() {
   $('header').innerHTML = `<div class="nav-inner">${logo()}
     <nav id="menu" aria-label="Main">${nav.map(([key, label]) => `<a href="#${key}" ${page === key || (key === 'events' && ['streak', 'announcements'].includes(page)) || (key === 'explore' && ['match', 'program'].includes(page)) ? 'aria-current="page"' : ''}>${label}</a>`).join('')}<a class="mobile" href="#about">About InteractUp</a></nav>
     <div class="nav-actions"><a href="#saved" title="Saved programs" class="round savedLink">${icon('saved', 21)}<span class="savedCount"></span></a>
-    <button class="btn dark joinBtn" data-join>Join free ${icon('users', 18)}</button>
+    <button class="btn dark joinBtn" data-join>Join free</button>
     <button class="round mobile" id="menu-toggle" aria-controls="menu" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button></div></div>`
   $('footer').innerHTML =
     `<div class="wrap foot-grid"><div>${logo()}<p>Public speaking, projects and people<br> to grow with.</p></div>
     <div><b>Discover</b><a href="#explore">All programs</a><a href="#match">Find your circle</a><a href="#booth">Speaker Booth</a><a href="#events">Events & gallery</a><a href="#streak">Streak Arena</a><a href="#announcements">Announcements</a></div>
-    <div><b>Community</b><a href="#about">About & impact</a><a href="#committee">Leadership</a><a href="#partners">For colleges</a><a href="#partners/brands">For companies</a><a href="#partners/immersion">Delhi immersion</a></div>
+    <div><b>Community</b><a href="#community">Browse circles</a><a href="#about">About & impact</a><a href="#committee">Leadership</a><a href="#partners">For colleges</a><a href="#partners/brands">For companies</a><a href="#partners/immersion">Delhi immersion</a></div>
     <div><b>Official links</b>${link(whats, 'WhatsApp', '')}${link('https://www.linkedin.com/company/interactup/', 'LinkedIn', '')}${link('https://www.instagram.com/interactup/', 'Instagram', '')}${link(official + 'streak', 'Verify a certificate', '')}</div></div>
-    <div class="wrap colophon"><span>Independent design challenge entry · Unofficial</span>${link(official, 'Official InteractUp site', '')}</div>`
+    <div class="wrap colophon"><span>Independent design concept · Illustrative imagery</span><button data-replay>Replay intro</button>${link(official, 'Official InteractUp site', '')}</div>`
 }
 modal.innerHTML = `<button class="round close" aria-label="Close" data-close>${icon('x')}</button><img width="56" src="assets/mark.svg" alt=""><h2 id="join-title">Join InteractUp</h2><p>Start with the free WhatsApp community for session links, competitions and new opportunities.</p>${link(whats, icon('talk') + 'Open WhatsApp')}<a href="#match" class="btn light">Find a smaller circle</a><small>Official groups and applications open in a new tab. You choose whether to join.</small>`
 modal.addEventListener('click', (e) => {
@@ -147,13 +147,13 @@ function motion() {
   all('.reveal').forEach((el) => observer.observe(el))
   clean.push(() => observer.disconnect())
   const holder = $('[data-model]')
-  if (holder && location.protocol !== 'file:') {
+  if (holder && window.IUScene) {
     let canceled = false
     const loadModel = new IntersectionObserver(
       (entries) => {
         if (!entries[0].isIntersecting) return
         loadModel.disconnect()
-        import('./mic.mjs')
+        Promise.resolve(window.IUScene)
           .then(({ mount }) => {
             if (!canceled) clean.push(mount(holder, reduce))
           })
@@ -169,7 +169,8 @@ function motion() {
   }
 }
 const routes = {
-  home: ['Find your voice', home],
+  home: ['Your voice. Amplified.', home],
+  community: ['Community', community],
   explore: ['Explore programs', explore],
   saved: ['Saved programs', explore],
   program: ['Program', programPage],
@@ -206,16 +207,37 @@ history.scrollRestoration = 'manual'
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 32), {
   passive: true,
 })
-if ((!location.hash || location.hash === '#home') && !reduce.matches) {
-  const splash = $('.intro')
-  let seen = false
-  try {
-    seen = sessionStorage.getItem('iu.intro')
-    sessionStorage.setItem('iu.intro', '1')
-  } catch {}
-  if (!seen) {
-    splash.hidden = false
-    setTimeout(() => splash.remove(), 1300)
+function intro() {
+  const el = $('.intro')
+  if (!el.hidden) return
+  el.innerHTML = `<div class="overture"><div class="bars">${Array.from({ length: 49 }, (_, i) => `<i style="--i:${i};--peak:${13 + Math.abs(Math.cos(i * 0.61)) * 96 * (1 - Math.abs(24 - i) / 26)}px"></i>`).join('')}</div><strong>InteractUp</strong><span>Public speaking & leadership</span></div><button class="btn frost">Skip intro</button>`
+  el.hidden = false
+  el.removeAttribute('aria-hidden')
+  const targets = [$('main'), $('header'), $('footer')]
+  targets.forEach((n) => (n.inert = true))
+  document.documentElement.classList.add('opening')
+  const skip = $('button', el)
+  skip.focus({ preventScroll: true })
+  const timer = setTimeout(close, reduce.matches ? 950 : 2750)
+  function escape(e) {
+    if (e.key === 'Escape') close()
   }
+  function close() {
+    clearTimeout(timer)
+    document.removeEventListener('keydown', escape)
+    window.removeEventListener('hashchange', close)
+    targets.forEach((n) => (n.inert = false))
+    document.documentElement.classList.remove('opening')
+    el.hidden = true
+    main.focus({ preventScroll: true })
+    document.dispatchEvent(new Event('iu:enter'))
+  }
+  skip.onclick = close
+  document.addEventListener('keydown', escape)
+  window.addEventListener('hashchange', close)
 }
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-replay]')) intro()
+})
 render(true)
+if (page === 'home') intro()

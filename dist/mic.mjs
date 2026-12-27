@@ -5,7 +5,7 @@ function grille() {
   const tile = document.createElement('canvas')
   tile.width = tile.height = 128
   const c = tile.getContext('2d')
-  c.fillStyle = '#0c1230'
+  c.fillStyle = '#040505'
   c.fillRect(0, 0, 128, 128)
   for (let i = -2; i < 5; i++) {
     for (const d of [-1, 1]) {
@@ -24,7 +24,7 @@ function grille() {
   }
   const map = new T.CanvasTexture(tile)
   map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(31, 16)
+  map.repeat.set(24, 13)
   map.anisotropy = 4
   map.colorSpace = T.SRGBColorSpace
   return map
@@ -35,10 +35,32 @@ export function mount(holder, motion) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   const canvas = renderer.domElement
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65))
-  const mic = new T.Group(),
-    sparkles = new T.Group()
-  scene.add(mic, sparkles)
-  const paint = (color, metalness = 0.1, roughness = 0.28) =>
+  const mic = new T.Group()
+  scene.add(mic)
+  // An equirectangular studio light rig provides long, distinct metal reflections.
+  const studio = document.createElement('canvas')
+  studio.width = 1024
+  studio.height = 512
+  const ctx = studio.getContext('2d')
+  ctx.fillStyle = '#060707'
+  ctx.fillRect(0, 0, 1024, 512)
+  for (const [x, y, w, h, col] of [
+    [75, 5, 74, 440, '#e6eadc'],
+    [347, 84, 37, 400, '#fff'],
+    [432, 0, 138, 165, '#d4d5d8'],
+    [625, 30, 20, 360, '#efffb3'],
+    [750, 110, 88, 290, '#c8cdd2'],
+    [898, 70, 10, 420, '#fff'],
+  ]) {
+    ctx.fillStyle = col
+    ctx.fillRect(x, y, w, h)
+  }
+  const env = new T.CanvasTexture(studio)
+  env.mapping = T.EquirectangularReflectionMapping
+  env.colorSpace = T.SRGBColorSpace
+  scene.environment = env
+  scene.environmentIntensity = 2.4
+  const paint = (color, metalness = 0.76, roughness = 0.25) =>
     new T.MeshStandardMaterial({ color, metalness, roughness })
   function piece(geometry, material, y, x = 0, z = 0, parent = mic) {
     const obj = new T.Mesh(geometry, material)
@@ -46,76 +68,120 @@ export function mount(holder, motion) {
     parent.add(obj)
     return obj
   }
-  const cobalt = paint(0x163be1, 0.38, 0.24),
-    orange = paint(0xff600f, 0.18, 0.26),
-    dark = paint(0x121832, 0.35),
-    silver = paint(0xc3cbdf, 0.6, 0.23),
-    cream = paint(0xfff1dc, 0.06, 0.22)
-  const band = (r, y, h, mat, r2 = r) => piece(new T.CylinderGeometry(r, r2, h, 80), mat, y)
+  const handle = paint(0x343634, 0.83, 0.28),
+    black = paint(0x101211, 0.4, 0.33),
+    steel = paint(0xd1d3cf, 1, 0.19),
+    gun = paint(0x81837c, 0.94, 0.26)
+  const acid = new T.MeshBasicMaterial({ color: 0xd2fa6c })
+  const band = (r, y, h, mat, r2 = r) => piece(new T.CylinderGeometry(r, r2, h, 96), mat, y)
   const bead = (r, y, thickness, mat) => {
-    piece(new T.TorusGeometry(r, thickness, 14, 80), mat, y).rotation.x = Math.PI / 2
+    piece(new T.TorusGeometry(r, thickness, 10, 96), mat, y).rotation.x = Math.PI / 2
   }
-  band(0.46, -0.94, 3.24, cobalt, 0.33)
-  band(0.36, -2.56, 0.18, dark, 0.325)
-  bead(0.335, -2.65, 0.03, silver)
-  band(0.364, -2.44, 0.11, orange)
-  band(0.352, -2.33, 0.045, cream)
-  band(0.44, 0.485, 0.17, dark)
-  band(0.51, 0.68, 0.3, silver, 0.44)
-  bead(0.51, 0.8, 0.05, dark)
+  band(0.405, -0.84, 3.5, handle, 0.292)
+  band(0.301, -2.55, 0.28, black, 0.284)
+  bead(0.277, -2.686, 0.013, steel)
+  band(0.294, -2.5, 0.04, acid)
+  for (let j = 0; j < 12; j++) bead(0.298 + j * 0.002, -2.38 + j * 0.039, 0.009, black)
+  band(0.416, 0.39, 0.6, black, 0.396)
+  for (let i = 0; i < 5; i++) bead(0.416, 0.54 - i * 0.05, 0.013, gun)
+  bead(0.405, 0.14, 0.013, steel)
+  band(0.545, 0.78, 0.225, gun, 0.421)
+  band(0.484, 0.697, 0.035, acid)
+  band(0.562, 0.905, 0.068, black)
+  bead(0.56, 0.93, 0.023, steel)
   const map = grille()
-  piece(
-    new T.SphereGeometry(0.975, 88, 55),
-    new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.045, roughness: 0.52, metalness: 0.38 }),
-    1.625,
-  )
-  band(1.002, 1.63, 0.115, silver)
-  bead(0.985, 1.59, 0.026, dark)
-  bead(0.985, 1.7, 0.03, silver)
-  band(0.62, 0.842, 0.105, orange)
-  bead(0.58, 0.802, 0.04, orange)
-  // Rounded reporter flag with a sculpted waveform on each face.
-  piece(new RoundedBoxGeometry(1.48, 1.24, 1.48, 5, 0.15), cream, -0.1)
-  for (let side = 0; side < 4; side++) {
-    const flag = new T.Group()
-    mic.add(flag)
-    flag.rotation.y = (side * Math.PI) / 2
-    ;[0.21, 0.51, 0.76, 0.4, 0.27].forEach((h, i) =>
-      piece(new RoundedBoxGeometry(0.105, h, 0.055, 4, 0.045), cobalt, -0.1, (i - 2) * 0.166, 0.753, flag),
-    )
+  const cover = new T.MeshStandardMaterial({
+    color: 0xe6e8e5,
+    map,
+    bumpMap: map,
+    bumpScale: 0.07,
+    roughness: 0.33,
+    metalness: 0.7,
+  })
+  piece(new T.SphereGeometry(0.832, 96, 80), cover, 1.64).scale.y = 1.14
+  band(0.842, 1.64, 0.108, gun)
+  bead(0.831, 1.59, 0.014, steel)
+  bead(0.831, 1.69, 0.014, steel)
+  // Raised equaliser mark, illuminated power switch and engraved grip.
+  for (let side = 0; side < 2; side++) {
+    const logo = new T.Group()
+    logo.rotation.y = side * Math.PI
+    mic.add(logo)
+    ;[0.105, 0.21, 0.31, 0.245, 0.127].forEach((h, i) => {
+      const u = (i - 2) * 0.061
+      piece(new RoundedBoxGeometry(0.036, h, 0.02, 3, 0.01), acid, -0.26, u, 0.396 - u * u * 1.26, logo)
+    })
   }
-  for (let i = 0; i < 6; i++) bead(0.378 - i * 0.003, -1.68 - i * 0.074, 0.013, dark)
-  function sparkle(x, y, s) {
-    const shape = new T.Shape()
-    shape.moveTo(0, 1)
-    for (let j = 0; j < 4; j++) {
-      const a = (j * Math.PI) / 2,
-        cos = Math.cos(a),
-        sin = Math.sin(a)
-      shape.quadraticCurveTo(0.14 * cos + 0.14 * sin, 0.14 * cos - 0.14 * sin, cos, -sin)
-    }
-    const star = piece(
-      new T.ExtrudeGeometry(shape, { depth: 0.16, bevelSize: 0.065, bevelThickness: 0.08, bevelSegments: 4 }),
-      paint(0xffb115, 0.35, 0.23),
-      y,
-      x,
-      0.05,
-      sparkles,
-    )
-    star.scale.setScalar(s)
-  }
-  sparkle(1.64, 0.42, 0.37)
-  sparkle(1.98, 1.1, 0.16)
-  sparkle(-1.63, -1.21, 0.26)
-  scene.add(new T.HemisphereLight(0xe6f1ff, 0x9e9bff, 1.95))
+  piece(new RoundedBoxGeometry(0.208, 0.57, 0.05, 5, 0.024), black, -1.09, 0, 0.361)
+  piece(new RoundedBoxGeometry(0.144, 0.24, 0.046, 4, 0.021), gun, -1.15, 0, 0.398)
+  piece(new RoundedBoxGeometry(0.049, 0.049, 0.023, 3, 0.01), acid, -0.907, 0, 0.395)
+  for (let j = 0; j < 4; j++) piece(new T.BoxGeometry(0.104, 0.008, 0.01), black, -1.18 + j * 0.024, 0, 0.422)
+  scene.add(new T.HemisphereLight(0xffffff, 0x333530, 0.62))
   function light(x, y, z, color, power) {
     const l = new T.DirectionalLight(color, power)
     l.position.set(x, y, z)
     scene.add(l)
   }
-  light(-4, 5, 3, 0xffedce, 3.1)
-  light(4, 1, -3, 0xffffff, 4.8)
-  light(2, -2, 5, 0xaddaff, 1.4)
+  light(-4, 6, 2, 0xfffef7, 3.9)
+  light(3, 3, -2, 0xedffc3, 6.2)
+  light(0.45, -1, 4, 0xe0e3eb, 0.87)
+  // Each thread is a single strip sampled in a vertex shader. Some wrap
+  // around the microphone and pass in front, others disappear behind it.
+  const coords = []
+  const vertex = `uniform float time;uniform float gain;varying float intensity;
+  void main(){
+   float x=position.x,t=position.y;
+   float a=sin(time*.46+x*.86+t*1.74),b=cos(time*.42-x*1.17+t*1.3);
+   float z=sin(x*.97+time*.21+t*2.)*.9-.52;
+   float y=.26*x+.04+(a*.82+b*.39)*(1.+gain*.52)+t*.38;
+   intensity=(.08+.33*pow(1.-abs(t),3.))*(.64+.35*cos(x*2.+time+t));
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(x,y,z,1.);
+  }`
+  const uniforms = { time: { value: 0 }, gain: { value: 0 } }
+  for (let k = -27; k <= 27; k++) {
+    const start = coords.length / 3
+    for (let i = 0; i <= 164; i++) {
+      const x = -7 + (i * 14) / 164
+      coords.push(x, k / 27, 0)
+      if (i > 0 && i < 164) coords.push(x, k / 27, 0)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+  const ribbon = new T.LineSegments(
+    geo,
+    new T.ShaderMaterial({
+      uniforms,
+      vertexShader: vertex,
+      fragmentShader: `varying float intensity;void main(){gl_FragColor=vec4(.78,.96,.47,intensity);}`,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  )
+  scene.add(ribbon)
+  const dustGeo = new T.BufferGeometry(),
+    dust = []
+  for (let j = 0; j < 1200; j++)
+    dust.push((Math.random() - 0.5) * 13, (Math.random() - 0.5) * 9, -Math.random() * 3)
+  dustGeo.setAttribute('position', new T.Float32BufferAttribute(dust, 3))
+  const particles = new T.Points(
+    dustGeo,
+    new T.PointsMaterial({
+      size: 0.013,
+      color: 0xf9ffe4,
+      transparent: true,
+      opacity: 0.41,
+      depthWrite: false,
+    }),
+  )
+  scene.add(particles)
+  let entered = performance.now()
+  const enter = () => {
+    entered = performance.now()
+    wake()
+  }
+  document.addEventListener('iu:enter', enter)
   let startX = null,
     spin = -0.24,
     target = spin,
@@ -129,7 +195,7 @@ export function mount(holder, motion) {
       h = holder.clientHeight
     if (!w || !h) return
     camera.aspect = w / h
-    camera.position.z = 10.3 * Math.max(1, 0.78 / camera.aspect)
+    camera.position.z = 9.55 * Math.max(1, 0.73 / camera.aspect)
     camera.updateProjectionMatrix()
     renderer.setSize(w, h, false)
     wake()
@@ -142,10 +208,13 @@ export function mount(holder, motion) {
     mic.position.y = 0.11 * Math.sin(t * 1.55)
     mic.rotation.order = 'ZXY'
     mic.rotation.x = 0.17 + hover
-    mic.rotation.z = 0.47 + 0.065 * Math.sin(t * 1.22)
-    mic.rotation.y = spin + Math.sin(t * 0.92) * 0.22 + scroll
-    sparkles.rotation.y = Math.sin(t) * 0.23
-    sparkles.rotation.z = Math.sin(t * 1.3) * 0.075
+    const ease = motion.matches ? 0 : Math.pow(1 - Math.min(1, Math.max(0, (now - entered) / 1500)), 4)
+    mic.rotation.z = -0.51 + 0.055 * Math.sin(t * 1.1) + scroll * 0.52 + ease * 0.75
+    mic.rotation.y = spin + Math.sin(t * 0.92) * 0.29 + scroll * 3 + ease * 4.6
+    uniforms.time.value = t
+    uniforms.gain.value = holder.closest('.practice')?.classList.contains('active') ? 1 : 0
+    particles.rotation.z = t * 0.014
+    mic.scale.setScalar(1 + scroll * 0.105 - ease * 0.42)
     renderer.render(scene, camera)
     if (!motion.matches || Math.abs(target - spin) > 0.003) wake()
   }
@@ -157,8 +226,9 @@ export function mount(holder, motion) {
       scroll = 0
       return
     }
-    const b = holder.getBoundingClientRect()
-    scroll = ((b.top + b.height / 2 - innerHeight / 2) / innerHeight) * 1.9
+    scroll = holder.closest('.sky')
+      ? Math.min((scrollY / innerHeight) * 1.42, 1)
+      : Math.min(0.5, scrollY / innerHeight)
   }
   const observer = new IntersectionObserver(([entry]) => {
     seen = entry.isIntersecting
@@ -209,6 +279,8 @@ export function mount(holder, motion) {
       mesh.geometry?.dispose()
       mesh.material?.dispose()
     })
+    document.removeEventListener('iu:enter', enter)
+    env.dispose()
     map.dispose()
     renderer.dispose()
     canvas.remove()

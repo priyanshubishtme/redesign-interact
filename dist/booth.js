@@ -2,15 +2,42 @@
 // Only an explicit opt-in requests audio. Blobs and device handles stay on this page.
 function booth() {
   const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
-  main.innerHTML = `<section class="booth-stage"><div class="wrap split"><div><span class="kicker">Private practice</span><h1>Speaker Booth</h1><p>Pick a topic, take a breath and speak for 30 seconds.</p></div>${model()}</div></section>
-    <section class="wrap practice"><div class="prompt"><div class="section-title"><span class="kicker">Your topic</span><button class="round" aria-label="New topic" title="New topic" id="shuffle">${icon('shuffle')}</button></div><h2 id="topic" aria-live="polite"></h2>
-    <p id="advice">Try a simple structure. Make your point, give one example, then return to your point.</p>
-    <div class="streak"><b id="progress"></b><small>Completed practice days on this browser</small></div></div>
-    <div class="recorder"><div id="timer" role="timer">0:30</div><div class="rail"><div></div></div>
-    <div class="controls"><button class="btn" id="start"></button><button class="btn light" id="stop" hidden>Finish</button></div>
-    <label class="opt" ${canRecord ? '' : 'hidden'}><input type="checkbox" id="record"> Record with my microphone</label>
+  const custom = circleData().find((g) => g[0] === part)
+  const decks = [
+    ['Impromptu', prompts, 'Make your point, give one example, then return to your point.'],
+    [
+      'Debate',
+      [
+        'Should all internships be paid?',
+        'Argue against replacing grades with portfolios.',
+        'Should universities allow AI during exams?',
+        'Is it better to specialise early?',
+      ],
+      'State your position. Anticipate an objection and answer it.',
+    ],
+    [
+      'Pitch',
+      [
+        'Sell a campus bike-sharing service.',
+        'Pitch an idea that makes city life less lonely.',
+        'Persuade a local business to sponsor a college festival.',
+        'Pitch your first product to a potential co-founder.',
+      ],
+      'Introduce the problem, explain your solution and make one clear request.',
+    ],
+  ]
+  if (custom) decks.unshift([custom[1], [custom[5], ...prompts], decks[0][2]])
+  main.innerHTML = `<section class="wrap practice">
+    <div class="room"><span class="kicker">Private practice studio</span><h1>Speaker <em>Booth</em></h1>${model()}<div class="streak"><b id="progress"></b><small>Completed practice days</small></div></div>
+    <div class="recorder"><div class="modes">${decks.map(([d], i) => `<button data-deck="${i}" aria-pressed="${!i}">${d}</button>`).join('')}</div>
+    <div class="section-title"><span class="mono">Your prompt</span><button class="round" aria-label="New topic" title="New topic" id="shuffle">${icon('shuffle')}</button></div>
+    <h2 id="topic" aria-live="polite"></h2><p id="advice"></p>
+    <div class="instrument"><div id="timer" role="timer">0:30</div><div class="meter"><canvas width="480" height="108" id="wave" aria-hidden="true"></canvas><div class="rail"><div></div></div></div></div>
+    <div class="controls"><button class="btn" id="start"></button><button class="btn light" id="stop" hidden>Finish</button>
+    <label class="opt" ${canRecord ? '' : 'hidden'}><input type="checkbox" id="record"> Record audio</label></div>
     <p id="message" role="status"></p><div id="take"></div></div></section>`
-  let n = Math.floor(Math.random() * prompts.length),
+  let deck = 0,
+    n = custom ? 0 : Math.floor(Math.random() * prompts.length),
     mode = 'ready',
     time = 0,
     tick = 0,
@@ -43,11 +70,59 @@ function booth() {
     }
     take.replaceChildren()
   }
+  const wave = $('#wave'),
+    painter = window.CanvasRenderingContext2D ? wave.getContext('2d') : null
+  let audioContext, analyser, samples, vizFrame
+  function drawMeter() {
+    if (!painter || disposed) return
+    painter.clearRect(0, 0, 480, 108)
+    painter.fillStyle = mode === 'active' ? '#d2fa6c' : '#888f81'
+    const t = mode === 'active' && !reduce.matches ? performance.now() / 370 : 0
+    if (analyser && mode === 'active') analyser.getByteFrequencyData(samples)
+    for (let j = 0; j < 60; j++) {
+      const h =
+        analyser && mode === 'active'
+          ? 3 + samples[j] * 0.39
+          : 4 + Math.abs(Math.sin(j * 0.41 + t) * Math.sin(j * 0.08 - t * 0.45)) * 86
+      painter.fillRect(j * 8, 54 - h / 2, 4, h)
+    }
+    if (mode === 'active' && !reduce.matches) vizFrame = requestAnimationFrame(drawMeter)
+  }
+  function meterAudio(stream) {
+    if (!window.AudioContext) return
+    try {
+      audioContext = new AudioContext()
+      analyser = audioContext.createAnalyser()
+      analyser.fftSize = 512
+      samples = new Uint8Array(analyser.frequencyBinCount)
+      audioContext.createMediaStreamSource(stream).connect(analyser)
+    } catch {
+      analyser = null
+    }
+  }
   function release() {
+    if (audioContext) audioContext.close().catch(() => {})
+    audioContext = analyser = null
     stream?.getTracks().forEach((t) => t.stop())
     stream = null
   }
+  all('[data-deck]').forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        attempt++
+        deck = Number(btn.dataset.deck)
+        n = 0
+        ready()
+      }),
+  )
   function label() {
+    $('.practice').classList.toggle('active', mode === 'active')
+    cancelAnimationFrame(vizFrame)
+    drawMeter()
+    all('[data-deck]').forEach((btn) => {
+      btn.disabled = shuffle.disabled
+      btn.setAttribute('aria-pressed', String(+btn.dataset.deck === deck))
+    })
     start.innerHTML =
       mode === 'active'
         ? icon('pause') + 'Pause'
@@ -65,7 +140,8 @@ function booth() {
     mode = 'ready'
     time = 0
     clearTake()
-    $('#topic').textContent = prompts[n]
+    $('#topic').textContent = decks[deck][1][n]
+    $('#advice').textContent = decks[deck][2]
     message.textContent = record.checked
       ? 'You can play back or save this take. It stays on your device.'
       : canRecord
@@ -149,6 +225,7 @@ function booth() {
           return
         }
         stream = audio
+        meterAudio(stream)
         const r = new MediaRecorder(audio),
           chunks = []
         recorder = r
@@ -200,7 +277,7 @@ function booth() {
   }
   shuffle.onclick = () => {
     attempt++
-    n = (n + 1) % prompts.length
+    n = (n + 1) % decks[deck][1].length
     ready()
   }
   record.onchange = () => {
@@ -211,6 +288,7 @@ function booth() {
   ready()
   const leave = () => {
     disposed = true
+    cancelAnimationFrame(vizFrame)
     attempt++
     clearInterval(tick)
     if (recorder && recorder.state !== 'inactive') recorder.stop()

@@ -3,7 +3,9 @@ const assert = require('node:assert/strict')
 const { JSDOM } = require('jsdom')
 const fs = require('node:fs')
 const path = require('node:path')
-const file = (name) => fs.readFileSync(path.join(__dirname, '..', 'dist', name), 'utf8')
+const root = path.join(__dirname, '..', fs.existsSync(path.join(__dirname, '..', 'index.html')) ? '' : 'dist')
+const file = (name) => fs.readFileSync(path.join(root, name), 'utf8')
+const moduleURL = (name) => require('node:url').pathToFileURL(path.join(root, 'vendor', name)).href
 function setup(t, route = 'home') {
   const dom = new JSDOM(file('index.html'), {
     runScripts: 'outside-only',
@@ -163,4 +165,127 @@ test('portfolio text remains literal', (t) => {
   find('#highlight button').click()
   assert.match(find('#draft p').textContent, /<em>demo/)
   assert.equal(find('#draft em'), null)
+})
+test('intro covers a fresh home load, Escape and replay work, and bundled code exports a renderer', (t) => {
+  const { find, w } = setup(t)
+  assert.equal(find('.intro').hidden, false)
+  assert.equal(w.document.activeElement.textContent, 'Skip intro')
+  assert.equal(find('main').inert, true)
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }))
+  assert.equal(find('.intro').hidden, true)
+  assert.equal(find('main').inert, false)
+  find('[data-replay]').click()
+  assert.equal(find('.bars').children.length, 49)
+  find('.intro button').click()
+  assert.equal(find('.intro').hidden, true)
+  w.eval(file('scene.js') + ';window.sceneTest=IUScene')
+  assert.equal(typeof w.sceneTest.mount, 'function')
+})
+test('each community has a bookmark, an external action and a working prompt in the booth', (t) => {
+  const { find, w, go } = setup(t, 'community')
+  const links = [...w.document.querySelectorAll('.community-grid nav a')].map((a) => a.hash.slice(1))
+  assert.equal(new Set(links).size, 9)
+  for (const key of links) {
+    go(key)
+    const q = find('.ice h3').textContent
+    assert.ok(find('.circle-view [data-save]'))
+    assert.ok(find('.circle-view a[target="_blank"]').href.startsWith('https://'))
+    go(find('.ice a').hash.slice(1))
+    assert.equal(find('#topic').textContent, q)
+    find('#shuffle').click()
+    assert.notEqual(find('#topic').textContent, q)
+  }
+})
+test('pitch and debate topics change with modes and are locked during a take', (t) => {
+  const { find } = setup(t, 'booth')
+  find('[data-deck="1"]').click()
+  const debate = find('#topic').textContent
+  find('[data-deck="2"]').click()
+  assert.notEqual(find('#topic').textContent, debate)
+  find('#start').click()
+  assert.equal(find('[data-deck="1"]').disabled, true)
+  find('#stop').click()
+  assert.equal(find('[data-deck="1"]').disabled, false)
+})
+test('real Three geometry, scroll and drag transforms work with a test renderer', async (t) => {
+  const three = await import(moduleURL('three.module.min.js'))
+  const { RoundedBoxGeometry } = await import(moduleURL('RoundedBoxGeometry.js'))
+  const { w, find } = setup(t, 'home')
+  find('.intro button').click()
+  let objects,
+    camera,
+    frame,
+    disposed = false
+  class Render {
+    domElement = w.document.createElement('canvas')
+    setSize() {}
+    setPixelRatio() {}
+    render(scene, c) {
+      objects = scene
+      camera = c
+    }
+    dispose() {
+      disposed = true
+    }
+  }
+  const ctx = {
+    fillRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+  }
+  w.HTMLCanvasElement.prototype.getContext = () => ctx
+  w.requestAnimationFrame = (cb) => {
+    frame = cb
+    return 1
+  }
+  w.cancelAnimationFrame = () => {}
+  w.IntersectionObserver = class {
+    constructor(cb) {
+      this.cb = cb
+    }
+    observe() {
+      this.cb([{ isIntersecting: true }])
+    }
+    disconnect() {}
+  }
+  w.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+  const holder = find('.model')
+  Object.defineProperties(holder, { clientWidth: { value: 870 }, clientHeight: { value: 710 } })
+  const mount = w.Function(
+    'T',
+    'RoundedBoxGeometry',
+    file('mic.mjs')
+      .replace(/^import .*$/gm, '')
+      .replace('export function mount', 'function mount') + ';return mount',
+  )({ ...three, WebGLRenderer: Render }, RoundedBoxGeometry)
+  const cleanup = mount(holder, { matches: false, addEventListener() {}, removeEventListener() {} })
+  frame(5000)
+  assert.ok(objects.children.some((c) => c.isLineSegments))
+  const group = objects.children.find((c) => c.isGroup)
+  assert.ok(group.children.length > 25)
+  const pose = group.rotation.z
+  const bounds = new three.Box3().setFromObject(group)
+  assert.ok(bounds.max.y - bounds.min.y > 4)
+  assert.ok(camera.position.z > 8)
+  const sceneFrame = frame
+  w.scrollY = 350
+  w.dispatchEvent(new w.Event('scroll'))
+  sceneFrame(5000)
+  assert.notEqual(group.rotation.z, pose)
+  const yaw = group.rotation.y
+  const canvas = find('.model canvas')
+  canvas.setPointerCapture = () => {}
+  canvas.onpointerdown({ clientX: 100 })
+  canvas.onpointermove({ clientX: 180 })
+  frame(5000)
+  assert.notEqual(group.rotation.y, yaw)
+  cleanup()
+  assert.equal(disposed, true)
+  assert.equal(find('.model canvas'), null)
 })
