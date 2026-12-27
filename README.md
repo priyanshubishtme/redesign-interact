@@ -2,6 +2,13 @@
 
 A student can pick a community, rehearse its opening question for 30 seconds and decide whether to join. This independent redesign of [InteractUp](https://interactup.in/) connects that first practice round to a directory of programs, campus chapters and industry projects.
 
+## Submission documents
+
+| PDF | What to review | Direct file |
+| --- | --- | --- |
+| **[Design and Experience](Submission/02-Design-and-Experience.pdf)** · 12 pages | Screenshots, typography, user journeys, 3D interactions and technical architecture | [Download PDF](https://github.com/priyanshubishtme/redesign-interact/raw/refs/heads/main/Submission/02-Design-and-Experience.pdf) |
+| **[Resources, Permissions and AI](Submission/03-Resources-Permissions-and-AI.pdf)** · 8 pages | Content sources, asset credits, licenses, privacy and AI contributions | [Download PDF](https://github.com/priyanshubishtme/redesign-interact/raw/refs/heads/main/Submission/03-Resources-Permissions-and-AI.pdf) |
+
 [Visual tour](docs/experience.md) · [Architecture](docs/architecture.md) · [Development and testing](docs/development.md) · [Sources and AI disclosure](CREDITS.md)
 
 ![InteractUp homepage with a draggable 3D microphone and options to find a circle or enter the Speaker Booth](docs/images/home.webp)
