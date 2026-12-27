@@ -77,45 +77,110 @@ export function mount(holder, motion) {
   const bead = (r, y, thickness, mat) => {
     piece(new T.TorusGeometry(r, thickness, 10, 96), mat, y).rotation.x = Math.PI / 2
   }
-  band(0.405, -0.84, 3.5, handle, 0.292)
-  band(0.301, -2.55, 0.28, black, 0.284)
-  bead(0.277, -2.686, 0.013, steel)
-  band(0.294, -2.5, 0.04, acid)
-  for (let j = 0; j < 12; j++) bead(0.298 + j * 0.002, -2.38 + j * 0.039, 0.009, black)
-  band(0.416, 0.39, 0.6, black, 0.396)
-  for (let i = 0; i < 5; i++) bead(0.416, 0.54 - i * 0.05, 0.013, gun)
-  bead(0.405, 0.14, 0.013, steel)
-  band(0.545, 0.78, 0.225, gun, 0.421)
-  band(0.484, 0.697, 0.035, acid)
-  band(0.562, 0.905, 0.068, black)
-  bead(0.56, 0.93, 0.023, steel)
+  const studioMode = !!holder.closest('.room')
   const map = grille()
-  const cover = new T.MeshStandardMaterial({
-    color: 0xe6e8e5,
-    map,
-    bumpMap: map,
-    bumpScale: 0.07,
-    roughness: 0.33,
-    metalness: 0.7,
-  })
-  piece(new T.SphereGeometry(0.832, 96, 80), cover, 1.64).scale.y = 1.14
-  band(0.842, 1.64, 0.108, gun)
-  bead(0.831, 1.59, 0.014, steel)
-  bead(0.831, 1.69, 0.014, steel)
-  // Raised equaliser mark, illuminated power switch and engraved grip.
-  for (let side = 0; side < 2; side++) {
-    const logo = new T.Group()
-    logo.rotation.y = side * Math.PI
-    mic.add(logo)
-    ;[0.105, 0.21, 0.31, 0.245, 0.127].forEach((h, i) => {
-      const u = (i - 2) * 0.061
-      piece(new RoundedBoxGeometry(0.036, h, 0.02, 3, 0.01), acid, -0.26, u, 0.396 - u * u * 1.26, logo)
+  let indicator
+  if (studioMode) {
+    // Capsule held between two pivot pins on a weighted tabletop yoke.
+    band(1.26, -2.32, 0.19, black, 1.32)
+    band(1.19, -2.18, 0.1, gun, 1.25)
+    bead(1.23, -2.205, 0.018, acid)
+    band(0.24, -1.99, 0.25, handle, 0.4)
+    band(0.15, -1.49, 0.82, gun)
+    band(0.196, -1.2, 0.24, black)
+    piece(new RoundedBoxGeometry(2.42, 0.24, 0.27, 4, 0.118), handle, -1.06)
+    for (const side of [-1, 1]) {
+      piece(new RoundedBoxGeometry(0.21, 1.98, 0.28, 4, 0.103), handle, -0.12, 1.11 * side)
+      for (const [radius, height, x, mat] of [
+        [0.14, 0.36, 0.9, gun],
+        [0.28, 0.12, 1.21, steel],
+        [0.225, 0.1, 1.32, black],
+        [0.115, 0.1, 1.36, gun],
+      ]) {
+        const bolt = piece(new T.CylinderGeometry(radius, radius, height, 48), mat, 0.7, x * side)
+        bolt.rotation.z = Math.PI / 2
+      }
+    }
+    const capsule = new T.Group()
+    mic.add(capsule)
+    capsule.rotation.x = -0.18
+    capsule.position.y = 0.7
+    const body = (w, h, d, y, r, mat, z = 0) =>
+      piece(new RoundedBoxGeometry(w, h, d, 6, r), mat, y, 0, z, capsule)
+    const mesh = new T.MeshStandardMaterial({
+      color: 0x91958d,
+      map,
+      bumpMap: map,
+      bumpScale: 0.03,
+      metalness: 0.82,
+      roughness: 0.52,
     })
+    map.repeat.set(10, 12)
+    body(1.69, 2.96, 1.36, 0.16, 0.58, gun)
+    body(1.62, 2.81, 1.34, 0.17, 0.56, black, 0.05)
+    body(1.51, 2.26, 1.24, 0.39, 0.48, mesh, 0.15)
+    for (let j = 0; j < 9; j++) {
+      const y = 1.28 - j * 0.18
+      const length = 1.58 - Math.max(0, y - 1.03) * 0.9
+      body(length, 0.072, 1.43, y, 0.036, gun, 0.07)
+    }
+    body(0.144, 1.9, 0.085, 0.51, 0.04, handle, 0.767)
+    body(1.58, 0.81, 1.42, -0.71, 0.34, handle, 0.003)
+    body(0.87, 0.37, 0.06, -0.62, 0.03, black, 0.722)
+    indicator = new T.MeshBasicMaterial({ color: 0xd2fa6c })
+    for (let i = -3; i <= 3; i++)
+      piece(
+        new RoundedBoxGeometry(0.042, 0.22 - Math.abs(i) * 0.046, 0.035, 2, 0.014),
+        indicator,
+        -0.62,
+        0.085 * i,
+        0.76,
+        capsule,
+      )
+    const knob = piece(new T.CylinderGeometry(0.135, 0.135, 0.135, 36), gun, -0.965, 0, 0.655, capsule)
+    knob.rotation.x = Math.PI / 2
+  } else {
+    band(0.405, -0.84, 3.5, handle, 0.292)
+    band(0.301, -2.55, 0.28, black, 0.284)
+    bead(0.277, -2.686, 0.013, steel)
+    band(0.294, -2.5, 0.04, acid)
+    for (let j = 0; j < 12; j++) bead(0.298 + j * 0.002, -2.38 + j * 0.039, 0.009, black)
+    band(0.416, 0.39, 0.6, black, 0.396)
+    for (let i = 0; i < 5; i++) bead(0.416, 0.54 - i * 0.05, 0.013, gun)
+    bead(0.405, 0.14, 0.013, steel)
+    band(0.545, 0.78, 0.225, gun, 0.421)
+    band(0.484, 0.697, 0.035, acid)
+    band(0.562, 0.905, 0.068, black)
+    bead(0.56, 0.93, 0.023, steel)
+
+    const cover = new T.MeshStandardMaterial({
+      color: 0xe6e8e5,
+      map,
+      bumpMap: map,
+      bumpScale: 0.07,
+      roughness: 0.33,
+      metalness: 0.7,
+    })
+    piece(new T.SphereGeometry(0.832, 96, 80), cover, 1.64).scale.y = 1.14
+    band(0.842, 1.64, 0.108, gun)
+    bead(0.831, 1.59, 0.014, steel)
+    bead(0.831, 1.69, 0.014, steel)
+    // Raised equaliser mark, illuminated power switch and engraved grip.
+    for (let side = 0; side < 2; side++) {
+      const logo = new T.Group()
+      logo.rotation.y = side * Math.PI
+      mic.add(logo)
+      ;[0.105, 0.21, 0.31, 0.245, 0.127].forEach((h, i) => {
+        const u = (i - 2) * 0.061
+        piece(new RoundedBoxGeometry(0.036, h, 0.02, 3, 0.01), acid, -0.26, u, 0.396 - u * u * 1.26, logo)
+      })
+    }
+    piece(new RoundedBoxGeometry(0.208, 0.57, 0.05, 5, 0.024), black, -1.09, 0, 0.361)
+    piece(new RoundedBoxGeometry(0.144, 0.24, 0.046, 4, 0.021), gun, -1.15, 0, 0.398)
+    piece(new RoundedBoxGeometry(0.049, 0.049, 0.023, 3, 0.01), acid, -0.907, 0, 0.395)
+    for (let j = 0; j < 4; j++)
+      piece(new T.BoxGeometry(0.104, 0.008, 0.01), black, -1.18 + j * 0.024, 0, 0.422)
   }
-  piece(new RoundedBoxGeometry(0.208, 0.57, 0.05, 5, 0.024), black, -1.09, 0, 0.361)
-  piece(new RoundedBoxGeometry(0.144, 0.24, 0.046, 4, 0.021), gun, -1.15, 0, 0.398)
-  piece(new RoundedBoxGeometry(0.049, 0.049, 0.023, 3, 0.01), acid, -0.907, 0, 0.395)
-  for (let j = 0; j < 4; j++) piece(new T.BoxGeometry(0.104, 0.008, 0.01), black, -1.18 + j * 0.024, 0, 0.422)
   scene.add(new T.HemisphereLight(0xffffff, 0x333530, 0.62))
   function light(x, y, z, color, power) {
     const l = new T.DirectionalLight(color, power)
@@ -160,6 +225,7 @@ export function mount(holder, motion) {
     }),
   )
   scene.add(ribbon)
+  if (studioMode) ribbon.position.z = -1.4
   const dustGeo = new T.BufferGeometry(),
     dust = []
   for (let j = 0; j < 1200; j++)
@@ -215,6 +281,24 @@ export function mount(holder, motion) {
     uniforms.gain.value = holder.closest('.practice')?.classList.contains('active') ? 1 : 0
     particles.rotation.z = t * 0.014
     mic.scale.setScalar(1 + scroll * 0.105 - ease * 0.42)
+    if (studioMode) {
+      mic.rotation.order = 'XYZ'
+      mic.rotation.x = 0.105 + hover * 0.24
+      mic.rotation.y = spin + 0.11 * Math.sin(t * 0.57)
+      mic.rotation.z = 0
+      mic.position.y = 0.09
+      mic.scale.setScalar(1.03)
+      const level = Number(holder.dataset.level) || 0
+      const live = holder.closest('.practice').classList.contains('active')
+      indicator.color.set(live ? 0xd2fa6c : 0x929c85)
+      uniforms.gain.value = live ? 0.6 + level * 3 : 0
+    } else if (!motion.matches) {
+      const pass = Number(holder.closest('.sky')?.style.getPropertyValue('--pass')) || 0
+      mic.rotation.z -= pass * 0.44
+      mic.position.y -= pass * 1.16
+      mic.position.x = -pass * 0.68
+      mic.scale.multiplyScalar(1 - pass * 0.29)
+    }
     renderer.render(scene, camera)
     if (!motion.matches || Math.abs(target - spin) > 0.003) wake()
   }

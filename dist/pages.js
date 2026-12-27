@@ -5,29 +5,43 @@ function model() {
 function home() {
   main.innerHTML = `<section class="journey" aria-label="Meet InteractUp">
     <div class="sky">
-      <div class="theatre"></div>
-      <div class="sonic">${model()}<div class="dragname">${icon('compass', 17)} Drag to rotate</div></div>
+      <div class="theatre"><img src="assets/speaker.webp" alt=""></div>
+      <div class="sonic">${model()}<div class="dragname">${icon('compass', 17)} Drag to rotate · Tap to pass</div></div>
       <div class="hero-copy">
         <span class="kicker">Public speaking &amp; leadership</span>
         <h1>Your voice.<br><em>Amplified.</em></h1>
         <p>Practice public speaking, lead real projects and find your circle in a free community of 6,000+ members.</p>
         <div class="actions"><a class="btn" href="#match">${icon('compass', 20)}Find your circle</a><a class="btn frost" href="#booth">${icon('mic', 19)}Speaker Booth</a></div>
       </div>
-      <button id="meet" class="scroll-hint">${icon('mouse', 19)} Scroll to explore</button>
-      <div class="conversation" inert><span class="kicker">Before you go on stage</span><div class="lines" aria-live="polite"></div><div class="replies"></div><button class="browseStory textlink">Explore all interests</button></div>
+      <button id="meet" class="scroll-hint">${icon('mouse', 19)} Scroll to pass the mic</button>
+      <div class="conversation" inert><span class="kicker">Before you go on stage</span><div class="lines" aria-live="polite"></div><div class="replies"></div><div class="actions"><button class="listen btn frost" hidden>${icon('play', 16)} Hear the exchange</button><button class="browseStory textlink">Explore all interests</button></div></div>
     </div>
   </section>
   <div class="numbers"><div class="wrap"><div><strong>6,000+</strong> community members</div><div><strong>45+</strong> campuses reached</div><div><strong>120+</strong> speaking & debate showcases</div></div></div>
   <section class="wrap block reveal" id="directions"><div class="section-title"><div><span class="kicker">Explore InteractUp</span><h2>Choose your <em>focus.</em></h2></div><a class="btn light" href="#explore">All programs</a></div>
   <div class="tracks">${tracks.map(([title, sub], i) => `<a href="#explore/${i}">${art(i)}<h3>${title}</h3><p>${sub}</p></a>`).join('')}</div></section>
   <section class="studio reveal"><div class="wrap"><span class="kicker">Speaker Booth</span><h2>30 seconds.<br><em>Your mic.</em></h2><p>Choose a debate, a pitch or a surprise topic. Record a private take or practice with just a timer.</p><a class="btn" href="#booth">${icon('mic')}Open the booth</a></div></section>
-  <section class="wrap block split campus reveal">${art(3)}<div><span class="kicker">The community</span><h2>Meet your <em>people.</em></h2><p>Start with a small peer group, take the stage on a weekend or join a founder check-in. Find out how each group works before you join.</p><a href="#community" class="btn">Explore communities</a></div></section>
-  <section class="wrap endcap reveal"><h2>Work with InteractUp.</h2><p>Start a college chapter or bring an industry brief to student teams.</p><a class="btn light" href="#partners">Partner with us</a></section>`
+  <section class="wrap block split campus reveal"><img loading="lazy" src="assets/courtyard.webp" alt="Students in a small outdoor conversation circle" width="1040" height="1040"><div><span class="kicker">The community</span><h2>Meet your <em>people.</em></h2><p>Start with a small peer group, take the stage on a weekend or join a founder check-in. Find out how each group works before you join.</p><a href="#community" class="btn">Explore communities</a></div></section>
+  <div class="wrap reveal">${memberPanel()}${network()}</div><section class="wrap endcap reveal"><h2>Work with InteractUp.</h2><p>Start a college chapter or bring an industry brief to student teams.</p><a class="btn light" href="#partners">Partner with us</a></section>`
   const section = $('.journey'),
     sky = $('.sky'),
     story = $('.conversation'),
     start = $('.hero-copy'),
     cue = $('#meet')
+  const pass = $('.sonic')
+  let down
+  pass.addEventListener('pointerdown', (e) => {
+    down = [e.clientX, e.clientY]
+  })
+  pass.addEventListener('pointerup', (e) => {
+    if (
+      down &&
+      Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6 &&
+      !sky.classList.contains('chatting')
+    )
+      cue.click()
+    down = null
+  })
   const choices = [
     [
       'Stage nerves',
@@ -51,11 +65,69 @@ function home() {
       'program/startup',
     ],
   ]
+  const synthesis = window.speechSynthesis,
+    listen = $('.listen')
+  let reading = false,
+    readLines = [],
+    available = [],
+    serial = 0
+  function findVoices() {
+    available = synthesis.getVoices().filter((v) => v.localService && /^en/i.test(v.lang))
+    listen.hidden = !available.length
+  }
+  function stopReading() {
+    ++serial
+    if (reading) {
+      reading = false
+      synthesis.cancel()
+    }
+    listen.innerHTML = icon('play', 16) + ' Hear the exchange'
+    all('.bubble').forEach((el) => el.classList.remove('talking'))
+  }
+  if (synthesis && window.SpeechSynthesisUtterance) {
+    findVoices()
+    synthesis.addEventListener('voiceschanged', findVoices)
+    clean.push(() => {
+      synthesis.removeEventListener('voiceschanged', findVoices)
+      stopReading()
+    })
+    listen.onclick = () => {
+      if (reading) {
+        stopReading()
+        return
+      }
+      const id = ++serial
+      reading = true
+      listen.innerHTML = icon('pause', 16) + ' Stop listening'
+      readLines.forEach((line, i) => {
+        const voice = new SpeechSynthesisUtterance(line)
+        voice.voice = available[i % available.length]
+        voice.lang = voice.voice.lang
+        voice.rate = 0.97
+        voice.onstart = () => {
+          if (id === serial) all('.bubble').forEach((el, j) => el.classList.toggle('talking', i === j))
+        }
+        voice.onend = () => {
+          if (id === serial && i === 1) stopReading()
+        }
+        voice.onerror = () => {
+          if (id === serial) {
+            stopReading()
+            notify('Voice playback is unavailable on this device.')
+          }
+        }
+        synthesis.speak(voice)
+      })
+    }
+  }
   function say(i) {
+    stopReading()
+
     const first = i === undefined
     const [, a, b, label, href] = first
       ? ['', 'I’m about to join my first session.', 'What do you want to work on first?']
       : choices[i]
+    readLines = [a, b]
     $('.lines').innerHTML =
       `<div class="bubble"><span class="by">Ari</span>${a}</div><div class="bubble other"><span class="by">Dev</span>${b}</div>`
     $('.replies').innerHTML = first
@@ -83,11 +155,14 @@ function home() {
   function draw() {
     frame = 0
     const p = Math.max(0, Math.min(1, scrollY / Math.max(1, section.offsetHeight - sky.offsetHeight)))
-    const on = p > 0.32
+    const on = p > 0.42
     const t = reduce.matches ? 0 : p
     sky.style.setProperty('--p', t)
+    sky.style.setProperty('--pass', reduce.matches ? Number(on) : Math.max(0, Math.min(1, (p - 0.1) / 0.4)))
+    if (reading && scrollY > section.offsetHeight - sky.offsetHeight * 0.35) stopReading()
     sky.classList.toggle('chatting', on)
     if (prev !== on) {
+      if (!on) stopReading()
       prev = on
       const focusCue = cue === document.activeElement
       story.inert = !on
@@ -118,7 +193,7 @@ function heading(tag, title, sub = '') {
   return `<div class="title"><span class="kicker">${tag}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`
 }
 function row(p) {
-  return `<article class="row"><a href="#program/${p.id}">${art(p.track)}<div><small>${tracks[p.track][0]} · ${p.when}</small><h3>${p.name}</h3><p>${p.summary}</p></div><span class="cost">${p.cost}</span></a><button class="round" data-save="${p.id}"></button></article>`
+  return `<article class="row"><a href="#program/${p.id}">${art(courses[p.id][0])}<div><small>${tracks[p.track][0]} · ${p.when}</small><h3>${p.name}</h3><p>${p.summary}</p></div><span class="cost">${p.cost}</span></a><button class="round" data-save="${p.id}"></button></article>`
 }
 function filters() {
   return `<div class="filters" role="group" aria-label="Filter by interest">${['All', ...tracks.map((t) => t[0])].map((name, i) => `<button data-filter="${i - 1}" aria-pressed="${i - 1 === category}">${name}</button>`).join('')}</div>`
@@ -175,7 +250,7 @@ function renderList() {
   $('#results').innerHTML =
     `<p class="resultCount" role="status">${list.length} program${list.length === 1 ? '' : 's'}</p>` +
     (list.length
-      ? list.map(row).join('')
+      ? `<div class="courseGrid">${list.map(card).join('')}</div>`
       : `<div class="empty"><h3>${isSaved ? 'Your shortlist is empty' : 'No matching programs'}</h3><p>${isSaved ? 'Select the bookmark beside a program to keep it here.' : 'Try a different search or choose another category.'}</p>${isSaved ? '<a class="btn" href="#explore">Browse programs</a>' : '<button class="btn" id="clear">Clear filters</button>'}</div>`)
   if ($('#clear'))
     $('#clear').onclick = () => {
@@ -197,12 +272,13 @@ function programPage() {
     <h3>How to prepare</h3><p>${p.prep}</p><div class="actions">${link(p.url, p.action)}<button class="btn light" data-save="${p.id}"></button></div>
     ${p.id === 'professionals' ? link(form('LbWEk6DzjZNLBHP2A'), 'Corporate network registration', 'textlink') : ''}
     ${p.id === 'projects' ? '<a class="textlink" href="#partners/brands">Propose a project as a company</a>' : ''}
-    <small>Applications and contact links open outside this site.</small></div>${art(p.track)}</div>
+    <small>Applications and contact links open outside this site.</small></div>${art(courses[p.id][0])}</div>${syllabus(p)}
     <h2>Also worth a look</h2>${programs
       .filter((n) => n.track === p.track && n !== p)
       .slice(0, 2)
       .map(row)
       .join('')}</section>`
+  reviewForm(p.id)
 }
 function match() {
   const questions = [
@@ -286,16 +362,7 @@ function events() {
   })
   main.innerHTML = `<section class="wrap pageblock">
     ${heading('Community calendar', 'Events & gallery', 'Pick a recurring session or look back at past events. Confirm dates and availability with the organisers.')}
-    <div class="event-grid">${[
-      ['Weekends', 'Speaking showcase', 'weekends', 0],
-      ['Weekly', 'Founder check-ins', 'startup', 2],
-      ['Monthly', 'Global youth meet', 'international', 3],
-    ]
-      .map(
-        ([when, label, id, i]) =>
-          `<a class="event" href="#program/${id}">${art(i)}<div><small>${when}</small><h3>${label}</h3></div></a>`,
-      )
-      .join('')}</div>
+    ${sessionCards()}
     <div class="band"><div><h3>Looking for a competition?</h3><p>Check the latest announcements or visit the Streak Arena to see challenges, rankings and certificate verification.</p></div><div class="actions"><a class="btn white" href="#announcements">Announcements</a><a class="btn dark" href="#streak">Streak Arena</a></div></div>
     <div class="section-title"><div><span class="kicker">Past events</span><h2>From the archive</h2></div>${link(official + 'gallery', 'Official gallery', 'textlink')}</div>
     ${filters()}<div id="gallery"></div>
@@ -305,11 +372,8 @@ function events() {
       .filter(([, t]) => category === -1 || category === t)
       .map(([name, t, file]) => {
         const clip = file.endsWith('.mp4')
-        return link(
-          official + 'assets/gallery/' + file + (clip ? '' : '.png'),
-          `${art(t)}<strong>${name}</strong><span>${clip ? 'Watch clip' : 'View poster'}</span>`,
-          'mediaRow',
-        )
+        const number = archive.findIndex((a) => a[2] === file) + 1
+        return `<a class="mediaRow" href="#event/${eventKey(file)}"><span class="archiveNo">${String(number).padStart(2, '0')}</span><strong>${name}</strong><span>${clip ? 'Clip' : 'Poster'} · Details ↗</span></a>`
       })
       .join('')
   }
@@ -354,8 +418,9 @@ function partners() {
       )
       .join('')}</nav>
     <div class="split feature"><div><h1>${info[0]}</h1><p>${info[1]}</p>
-      ${kind === 'immersion' ? '<button id="estimate" class="btn">Estimate a cohort</button>' : link(contact(college ? 'Hi InteractUp! I would like to discuss starting a college chapter.' : 'Hi InteractUp! I would like to discuss a live project or event collaboration.'), icon('talk') + info[2])}
-    </div>${art(3)}</div>
+      ${kind === 'immersion' ? '<button id="estimate" class="btn">Estimate a cohort</button>' : `<button id="briefStart" class="btn">${icon('talk')}${info[2]}</button>`}
+    </div>${art(college ? 7 : brand ? 5 : 3)}</div>
+    ${network()}
     ${
       college
         ? `<div class="split columns"><h2>Inside a chapter</h2><div>${faq([
@@ -403,7 +468,9 @@ function partners() {
             )}</div></div>`
           : immersion()
     }
+    ${kind === 'immersion' ? '' : brief(brand)}
     </section>`
+  wireBrief()
   if (kind === 'immersion') {
     const count = $('#count'),
       days = $('#days')
@@ -478,7 +545,7 @@ function about() {
       ],
       [
         'What does this website save?',
-        'This independent challenge entry keeps program bookmarks and a practice-day count in this browser. A recording is temporary unless you download it. Official forms and WhatsApp have their own privacy policies.',
+        'This independent challenge entry keeps program bookmarks and a practice-day count, saved event plans and private program reviews in this browser. A recording is temporary unless you download it. Official forms and WhatsApp have their own privacy policies.',
       ],
     ])}</div></div></section>`
 }
@@ -595,9 +662,12 @@ function community() {
  <div class="section-title"><div><span class="kicker">Community directory</span><h1>Find your <em>people.</em></h1></div><a href="#match" class="btn light">Help me choose</a></div>
  <div class="community-grid">
  <nav aria-label="Communities">${groups.map((item) => `<a href="#community/${item[0]}" ${item === g ? 'aria-current="page"' : ''}>${item[1]}${icon('plus', 18)}</a>`).join('')}</nav>
- <div class="circle-view"><div class="circle-head">${art(p.track)}<div><span class="kicker">${g[2]}</span><h2>${g[1]}</h2><small>${g[3]} · ${p.cost}</small></div></div>
+ <div class="circle-view"><div class="circle-head">${art(courses[p.id][0])}<div><span class="kicker">${g[2]}</span><h2>${g[1]}</h2><small>${g[3]} · ${p.cost}</small></div></div>
  <p>${g[4]}</p>
  <div class="ice"><small>Try this conversation starter</small><h3>${g[5]}</h3><a class="textlink" href="#booth/${p.id}">Practice this prompt</a></div>
- <div class="actions">${link(p.url, p.action)}<button class="btn light" data-save="${p.id}"></button><a class="textlink" href="#program/${p.id}">Full details</a></div></div></div>
+ ${connectSteps(p)}<div class="actions">${link(p.url, p.action)}<button class="btn light" data-save="${p.id}"></button><a class="textlink" href="#program/${p.id}">Full details</a></div></div></div>
  <div class="band"><div><h3>Want to organise a session?</h3><p>Get to know the National Core Committee and the work volunteers do across campuses.</p></div><a class="btn light" href="#committee">Meet the organisers</a></div></section>`
+  const selected = $('.community-grid nav a[aria-current]')
+  if (selected)
+    selected.parentNode.scrollLeft = Math.max(0, selected.offsetLeft - selected.parentNode.offsetLeft - 20)
 }

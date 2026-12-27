@@ -2,7 +2,10 @@
 // Only an explicit opt-in requests audio. Blobs and device handles stay on this page.
 function booth() {
   const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
-  const custom = circleData().find((g) => g[0] === part)
+  const lesson = programs.find((p) => 'lesson-' + p.id === part)
+  const custom = lesson
+    ? [lesson.id, 'Lesson', null, null, null, courses[lesson.id][4]]
+    : circleData().find((g) => g[0] === part)
   const decks = [
     ['Impromptu', prompts, 'Make your point, give one example, then return to your point.'],
     [
@@ -28,11 +31,11 @@ function booth() {
   ]
   if (custom) decks.unshift([custom[1], [custom[5], ...prompts], decks[0][2]])
   main.innerHTML = `<section class="wrap practice">
-    <div class="room"><span class="kicker">Private practice studio</span><h1>Speaker <em>Booth</em></h1>${model()}<div class="streak"><b id="progress"></b><small>Completed practice days</small></div></div>
-    <div class="recorder"><div class="modes">${decks.map(([d], i) => `<button data-deck="${i}" aria-pressed="${!i}">${d}</button>`).join('')}</div>
+    <div class="room"><span class="kicker">Private practice studio</span><h1>Speaker <em>Booth</em></h1><div class="boothPortrait">${model()}<div class="onair"><i></i><span id="studioState">Ready</span></div></div><div class="streak"><b id="progress"></b><small>Completed practice days</small></div></div>
+    <div class="recorder">${custom ? `<a class="return" href="#${lesson ? 'program' : 'community'}/${custom[0]}">← ${lesson?.name || custom[1]}</a>` : ''}<div class="modes">${decks.map(([d], i) => `<button data-deck="${i}" aria-pressed="${!i}">${d}</button>`).join('')}</div>
     <div class="section-title"><span class="mono">Your prompt</span><button class="round" aria-label="New topic" title="New topic" id="shuffle">${icon('shuffle')}</button></div>
     <h2 id="topic" aria-live="polite"></h2><p id="advice"></p>
-    <div class="instrument"><div id="timer" role="timer">0:30</div><div class="meter"><canvas width="480" height="108" id="wave" aria-hidden="true"></canvas><div class="rail"><div></div></div></div></div>
+    <div class="coach" aria-label="Speaking guide"><span>Open</span><span>Give an example</span><span>Close</span></div><div id="tip" role="status"></div><div class="instrument"><div id="timer" role="timer">0:30</div><div class="meter"><canvas width="480" height="108" id="wave" aria-hidden="true"></canvas><div class="rail"><div></div></div></div></div>
     <div class="controls"><button class="btn" id="start"></button><button class="btn light" id="stop" hidden>Finish</button>
     <label class="opt" ${canRecord ? '' : 'hidden'}><input type="checkbox" id="record"> Record audio</label></div>
     <p id="message" role="status"></p><div id="take"></div></div></section>`
@@ -79,6 +82,9 @@ function booth() {
     painter.fillStyle = mode === 'active' ? '#d2fa6c' : '#888f81'
     const t = mode === 'active' && !reduce.matches ? performance.now() / 370 : 0
     if (analyser && mode === 'active') analyser.getByteFrequencyData(samples)
+    const level =
+      analyser && mode === 'active' ? samples.slice(0, 60).reduce((sum, i) => sum + i, 0) / 15300 : 0
+    $('.room .model').dataset.level = level
     for (let j = 0; j < 60; j++) {
       const h =
         analyser && mode === 'active'
@@ -115,7 +121,37 @@ function booth() {
         ready()
       }),
   )
+  const stages = all('.coach span')
+  function guide(left) {
+    const phase = left > 23000 ? 0 : left > 6000 ? 1 : 2
+    const lines =
+      decks[deck][0] === 'Pitch'
+        ? ['Name the problem', 'Show how it works', 'Make one ask']
+        : decks[deck][0] === 'Debate'
+          ? ['State your case', 'Answer an objection', 'Sum it up']
+          : ['Open', 'Give an example', 'Close']
+    stages.forEach((el, i) => {
+      if (el.textContent !== lines[i]) el.textContent = lines[i]
+      el.classList.toggle('now', i === phase && ['active', 'paused'].includes(mode))
+    })
+    const tip =
+      mode === 'active'
+        ? lines[phase]
+        : mode === 'done'
+          ? 'What’s one sentence you would keep for your next take?'
+          : ''
+    if ($('#tip').textContent !== tip) $('#tip').textContent = tip
+  }
   function label() {
+    $('#studioState').textContent = {
+      ready: 'Ready',
+      active: stream ? 'Recording' : 'On the clock',
+      paused: 'Paused',
+      waiting: 'Mic check',
+      done: 'Take complete',
+    }[mode]
+    guide(mode === 'paused' ? time : mode === 'active' ? Math.max(0, time - performance.now()) : 30000)
+
     $('.practice').classList.toggle('active', mode === 'active')
     cancelAnimationFrame(vizFrame)
     drawMeter()
@@ -180,6 +216,7 @@ function booth() {
     if (mode !== 'active') return
     const left = Math.max(0, time - performance.now())
     timer.textContent = '0:' + String(Math.ceil(left / 1000)).padStart(2, '0')
+    guide(left)
     meter.style.width = left / 300 + '%'
     if (left <= 0) finish(true)
   }

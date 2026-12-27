@@ -88,7 +88,7 @@ function saveItem(id) {
 }
 function chromeUI() {
   $('header').innerHTML = `<div class="nav-inner">${logo()}
-    <nav id="menu" aria-label="Main">${nav.map(([key, label]) => `<a href="#${key}" ${page === key || (key === 'events' && ['streak', 'announcements'].includes(page)) || (key === 'explore' && ['match', 'program'].includes(page)) ? 'aria-current="page"' : ''}>${label}</a>`).join('')}<a class="mobile" href="#about">About InteractUp</a></nav>
+    <nav id="menu" aria-label="Main">${nav.map(([key, label]) => `<a href="#${key}" ${page === key || (key === 'events' && ['streak', 'announcements', 'event'].includes(page)) || (key === 'explore' && ['match', 'program'].includes(page)) ? 'aria-current="page"' : ''}>${label}</a>`).join('')}<a class="mobile" href="#about">About InteractUp</a></nav>
     <div class="nav-actions"><a href="#saved" title="Saved programs" class="round savedLink">${icon('saved', 21)}<span class="savedCount"></span></a>
     <button class="btn dark joinBtn" data-join>Join free</button>
     <button class="round mobile" id="menu-toggle" aria-controls="menu" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button></div></div>`
@@ -175,6 +175,7 @@ const routes = {
   saved: ['Saved programs', explore],
   program: ['Program', programPage],
   events: ['Events & gallery', events],
+  event: ['Event details', eventDetail],
   partners: ['Partners', partners],
   match: ['Find your circle', match],
   about: ['About & impact', about],
@@ -188,7 +189,7 @@ function render(first = false) {
   if (modal.open) modal.close()
   ;[page, part = ''] = location.hash.slice(1).split('/')
   if (!Object.hasOwn(routes, page)) page = 'home'
-  document.body.className = page === 'home' ? 'home' : 'inner ' + page
+  document.body.className = page === 'home' ? 'home' : 'inner ' + (page === 'event' ? 'eventDetail' : page)
   document.title =
     (page === 'program' ? programs.find((p) => p.id === part)?.name || 'Explore' : routes[page][0]) +
     ' · InteractUp'
@@ -198,6 +199,7 @@ function render(first = false) {
   $('#status').classList.remove('shown')
   window.scrollTo(0, 0)
   routes[page][1]()
+  wireShared()
   syncBookmarks()
   motion()
   if (!first) main.focus({ preventScroll: true })

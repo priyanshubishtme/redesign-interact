@@ -48,7 +48,7 @@ function setup(t, route = 'home') {
       this.onstop()
     }
   }
-  const run = ['catalog.js', 'booth.js', 'pages.js', 'app.js'].map(file).join('\n;\n')
+  const run = ['catalog.js', 'experience.js', 'booth.js', 'pages.js', 'app.js'].map(file).join('\n;\n')
   w.eval(run + '\n;window.testApp={render,programs,routes,archive};')
   const find = (s) => w.document.querySelector(s)
   const go = (key) => {
@@ -288,4 +288,140 @@ test('real Three geometry, scroll and drag transforms work with a test renderer'
   cleanup()
   assert.equal(disposed, true)
   assert.equal(find('.model canvas'), null)
+})
+
+test('program cards open tailored lessons and self reviews persist only on this origin', (t) => {
+  const { go, find, programs, w } = setup(t, 'explore')
+  assert.equal(w.document.querySelectorAll('.courseGrid article').length, 14)
+  const topics = new Set()
+  for (const p of programs) {
+    go('program/' + p.id)
+    assert.equal(w.document.querySelectorAll('.lesson details').length, 3)
+    go(find('.lesson a').hash.slice(1))
+    topics.add(find('#topic').textContent)
+  }
+  assert.equal(topics.size, 14)
+  go('program/students')
+  find('#review input[value="4"]').click()
+  find('#review textarea').value = '<img src=bad>'
+  find('#review button').click()
+  go('program/theatre')
+  assert.equal(find('#review textarea').value, '')
+  go('program/students')
+  assert.equal(find('#review textarea').value, '<img src=bad>')
+  assert.equal(find('#review input:checked').value, '4')
+  assert.equal(find('#review img'), null)
+  find('#removeReview').click()
+  go('program/students')
+  assert.equal(find('#review textarea').value, '')
+})
+test('all event entries have internal detail pages, plans and archive links are separate', (t) => {
+  const { go, w, find } = setup(t, 'events')
+  const urls = [...w.document.querySelectorAll('.sessions a,#gallery a')].map((a) => a.hash.slice(1))
+  assert.equal(new Set(urls).size, 22)
+  for (const [i, key] of urls.entries()) {
+    assert.ok(key.startsWith('event/'))
+    go(key)
+    assert.equal(w.document.querySelectorAll('main h1').length, 1)
+    assert.ok(find('.single-event'))
+    if (i >= 3) {
+      assert.ok(find('.details a[target]').href.includes('assets/gallery/'))
+      assert.equal(find('.booking'), null)
+    } else {
+      assert.equal(w.document.querySelectorAll('[data-date]').length, 3)
+      const chosen = find('[data-date]').textContent
+      find('[data-date]').click()
+      assert.ok(find('#calendar').download.endsWith('.ics'))
+      const href = find('#pass a').href
+      assert.equal(new URL(href).hostname, 'wa.me')
+      assert.ok(decodeURIComponent(href).includes(chosen))
+      go('events')
+      assert.ok(find('.sessions').textContent.includes(chosen))
+      go(key)
+      assert.ok(find('#calendar'))
+      find('#cancelPlan').click()
+      assert.equal(find('#calendar'), null)
+    }
+  }
+})
+test('partner brief stays local until opening the request link', (t) => {
+  const { go, w, find } = setup(t, 'partners')
+  for (const key of ['partners', 'partners/brands']) {
+    go(key)
+    const f = find('#brief')
+    f.elements.organisation.value = '<org> & Co.'
+    f.elements.city.value = 'Delhi'
+    find('#brief button').click()
+    assert.equal(find('#summary').hidden, false)
+    assert.ok(find('#summary p').textContent.includes('<org> & Co.'))
+    assert.ok(decodeURIComponent(find('#summary a').href).includes('<org> & Co.'))
+    assert.equal(find('#summary org'), null)
+    f.dispatchEvent(new w.Event('input'))
+    assert.equal(find('#summary').hidden, true)
+    assert.equal(find('#summary a').hasAttribute('href'), false)
+  }
+})
+test('homepage feedback and talk banner controls work', (t) => {
+  const { find, go } = setup(t)
+  find('.intro button').click()
+  find('[data-motion]').click()
+  assert.ok(find('.network.still'))
+  find('[data-step="-1"]').click()
+  assert.equal(find('.voiceNav small').textContent, '03 / 03')
+  find('[data-step="1"]').click()
+  assert.equal(find('.voiceNav small').textContent, '01 / 03')
+  go(find('.ribbon a').hash.slice(1))
+  assert.match(find('main h1').textContent, /Volvo/)
+})
+test('booth cues change and clock status follows the round', (t) => {
+  const { find } = setup(t, 'booth')
+  find('[data-deck="2"]').click()
+  assert.equal(find('.coach span').textContent, 'Name the problem')
+  find('#start').click()
+  assert.equal(find('#studioState').textContent, 'On the clock')
+  assert.equal(find('.coach .now').textContent, 'Name the problem')
+  find('#start').click()
+  assert.equal(find('#studioState').textContent, 'Paused')
+  find('#stop').click()
+  assert.equal(find('#studioState').textContent, 'Take complete')
+})
+
+test('the handoff follows scroll and only speaks on request with a local voice', (t) => {
+  const { w, find, go } = setup(t, 'about')
+  let spoken = [],
+    stopped = 0,
+    frame
+  w.speechSynthesis = {
+    getVoices: () => [{ localService: true, lang: 'en-IN' }],
+    speak: (line) => spoken.push(line),
+    cancel: () => stopped++,
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  w.SpeechSynthesisUtterance = class {
+    constructor(s) {
+      this.text = s
+    }
+  }
+  w.requestAnimationFrame = (fn) => {
+    frame = fn
+    return 2
+  }
+  go('home')
+  assert.equal(spoken.length, 0)
+  w.scrollY = 1
+  w.dispatchEvent(new w.Event('scroll'))
+  frame()
+  assert.ok(find('.sky.chatting'))
+  assert.equal(find('.conversation').inert, false)
+  assert.equal(find('.listen').hidden, false)
+  find('.listen').click()
+  assert.equal(spoken.length, 2)
+  assert.equal(spoken[0].voice.localService, true)
+  find('[data-choice="0"]').click()
+  assert.equal(stopped, 1)
+  assert.equal(find('.replies a').hash, '#booth')
+  find('.listen').click()
+  go('booth')
+  assert.equal(stopped, 2)
 })
