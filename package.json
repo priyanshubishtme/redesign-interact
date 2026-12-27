@@ -1,0 +1,13 @@
+{
+  "name": "interactup-voice-club",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Independent InteractUp challenge entry. Static source is in dist.",
+  "scripts": {
+    "start": "python -m http.server 4185 --bind 127.0.0.1 --directory dist",
+    "test": "node --test tests/site.test.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "25.0.1"
+  }
+}
