@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="424" viewBox="0 0 1080 424" role="img" aria-labelledby="title desc">
+  <title id="title">InteractUp runtime architecture</title>
+  <desc id="desc">A static document and a shared catalog feed the browser application. The route selects a page or the booth. Pages save program IDs, the booth records audio and practice days, and both can mount a local 3D scene.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#d2fa6c" d="M0 0 8 4 0 8Z"/></marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #f6f6f1; font-size: 21px; font-weight: 600 }
+      .eyebrow { font: bold 15px 'Courier New', monospace; fill: #d2fa6c; letter-spacing: 1.4px }
+      .sub { font: 17px Arial, sans-serif; fill: #c6ccc2 }
+      .box { fill: #191c1a; stroke: #40453d }
+      .link { fill: none; stroke: #d2fa6c; stroke-width: 2; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1080" height="424" rx="20" fill="#0b0c0c"/>
+  <text x="32" y="44" class="eyebrow">01  /  STATIC FILES</text>
+  <text x="386" y="44" class="eyebrow">02  /  ROUTE HANDLERS</text>
+  <text x="768" y="44" class="eyebrow">03  /  BROWSER APIS</text>
+  <g class="box">
+    <rect x="32" y="72" width="276" height="88" rx="12"/>
+    <rect x="32" y="188" width="276" height="88" rx="12"/>
+    <rect x="32" y="304" width="276" height="88" rx="12"/>
+    <rect x="386" y="72" width="278" height="88" rx="12" stroke="#d2fa6c" fill="#22291c"/>
+    <rect x="386" y="188" width="278" height="88" rx="12"/>
+    <rect x="386" y="304" width="278" height="88" rx="12"/>
+    <rect x="768" y="72" width="280" height="88" rx="12"/>
+    <rect x="768" y="188" width="280" height="88" rx="12"/>
+    <rect x="768" y="304" width="280" height="88" rx="12"/>
+  </g>
+  <text x="52" y="107">index.html</text><text x="52" y="135" class="sub">Shell, styles and scripts</text>
+  <text x="52" y="223">catalog.js</text><text x="52" y="251" class="sub">Programs and events</text>
+  <text x="52" y="339">circleData()</text><text x="52" y="367" class="sub">Profiles and prompts</text>
+  <text x="406" y="107">app.js</text><text x="406" y="135" class="sub">Hash router and cleanup</text>
+  <text x="406" y="223">pages.js</text><text x="406" y="251" class="sub">Discovery and matching</text>
+  <text x="406" y="339">booth.js</text><text x="406" y="367" class="sub">Timer and optional audio</text>
+  <text x="788" y="107">scene.js · WebGL</text><text x="788" y="135" class="sub">Home and booth scenes</text>
+  <text x="788" y="223">localStorage</text><text x="788" y="251" class="sub">Saved IDs and dates</text>
+  <text x="788" y="339">MediaRecorder</text><text x="788" y="367" class="sub">In-memory audio take</text>
+  <g class="link">
+    <path d="M308 116 H384"/>
+    <path d="M308 232 H384"/>
+    <path d="M308 348 H384"/>
+    <path d="M340 348 V255 H384"/>
+    <path d="M525 160 V186"/>
+    <path d="M609 160 V174 H686 V326 H666"/>
+    <path d="M664 116 H766"/>
+    <path d="M664 137 H712 V211 H766"/>
+    <path d="M664 370 H766"/>
+    <path d="M664 348 H712 V253 H766"/>
+  </g>
+</svg>
