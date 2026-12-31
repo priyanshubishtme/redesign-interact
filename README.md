@@ -2,6 +2,10 @@
 
 A student can pick a community, rehearse its opening question for 30 seconds and decide whether to join. This independent redesign of [InteractUp](https://interactup.in/) connects that first practice round to a directory of programs, campus chapters and industry projects.
 
+**Where to start**
+
+Choose a community, rehearse its opening question and listen back before sharing anything. Use an invented introduction while testing microphone permissions.
+
 ## Submission documents
 
 | PDF | What to review | Direct file |
@@ -67,3 +71,7 @@ The [11 tests](tests/site.test.cjs) run in jsdom with simulated recording and a 
 | Review authorship, asset usage and third-party licenses | [Credits and permissions](CREDITS.md) |
 
 This is an independent UI/UX challenge entry. InteractUp manages its own registrations, community channels and official records.
+
+## Code reuse
+
+The [MIT license](LICENSE) applies to original source code contributed by Priyanshu Bisht and participating collaborators who authorized this license. This grant excludes third-party code, artwork, media, fonts, model weights, datasets, personal documents and branding. Existing notices and attribution requirements remain in effect.
